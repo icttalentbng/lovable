@@ -1,0 +1,78 @@
+{
+  "manifest_version": 3,
+  "name": "Yalla AI — User Edition",
+  "version": "1.2.0",
+  "description": "Smart Lovable Assistant: 1-Click Account Switch, Auto Magic Link & Prompt Optimizer",
+  "permissions": [
+    "storage",
+    "cookies",
+    "tabs"
+  ],
+  "host_permissions": [
+    "*://lovable.dev/*",
+    "*://*.lovable.dev/*",
+    "http://127.0.0.1:3000/*",
+    "http://localhost:3000/*",
+    "https://*.vercel.app/*",
+    "https://generativelanguage.googleapis.com/*",
+    "https://api.openai.com/*",
+    "https://openrouter.ai/*",
+    "https://api.groq.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "custom_config.json"
+      ],
+      "matches": [
+        "*://lovable.dev/*",
+        "*://*.lovable.dev/*"
+      ]
+    }
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "*://lovable.dev/*",
+        "*://*.lovable.dev/*"
+      ],
+      "js": [
+        "content_panel.js",
+        "prompt_file.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "*://lovable.dev/*",
+        "*://*.lovable.dev/*"
+      ],
+      "js": [
+        "inject_bridge.js",
+        "prompt_bridge.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true
+    }
+  ]
+}

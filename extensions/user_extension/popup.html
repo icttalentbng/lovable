@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Yalla AI — Pro Workspace</title>
+  <style>
+    body {
+      width: 360px;
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0b0d14;
+      color: #e6e8f0;
+    }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    h2 { margin: 0; font-size: 16px; letter-spacing: -0.2px; }
+    .pill { font-size: 10px; padding: 3px 8px; border-radius: 999px; background: #1e1b4b; color: #c4b5fd; font-weight: 700; }
+    label { display: block; font-size: 11px; color: #949bb0; margin: 8px 0 4px; }
+    input, select, textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #252a3d;
+      background: #0f121d;
+      color: #fff;
+      font-size: 12px;
+      font-family: inherit;
+    }
+    textarea { min-height: 54px; resize: vertical; }
+    button {
+      width: 100%;
+      margin-top: 10px;
+      padding: 9px 12px;
+      border: 0;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 12px;
+      background: linear-gradient(90deg, #7c3aed, #06b6d4);
+      color: #fff;
+    }
+    button.secondary { background: #1c2033; color: #cbd5e1; border: 1px solid #2b314a; }
+    button.small { width: auto; margin-top: 0; padding: 4px 8px; font-size: 10px; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .card {
+      background: #141724;
+      border: 1px solid #252a3d;
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 10px;
+      font-size: 12px;
+    }
+    .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+    .stat-box { background: #0e111b; border: 1px solid #22273a; border-radius: 8px; padding: 8px 6px; text-align: center; }
+    .stat-val { font-size: 15px; font-weight: 700; color: #38bdf8; }
+    .stat-val.used { color: #f59e0b; }
+    .stat-val.ok { color: #34d399; }
+    .stat-lbl { font-size: 10px; color: #949bb0; margin-top: 2px; }
+    .bar-bg { height: 6px; background: #0e111b; border-radius: 999px; overflow: hidden; margin-top: 8px; border: 1px solid #22273a; }
+    .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #7c3aed, #06b6d4); transition: width 0.25s; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .status { margin-top: 10px; font-size: 12px; min-height: 16px; text-align: center; }
+    .ok { color: #34d399; }
+    .err { color: #f87171; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h2>Yalla AI Pro</h2>
+    <span class="pill">MULTI-AI BYOK</span>
+  </div>
+
+  <div id="activateView">
+    <div class="card">
+      <label for="keyInput">License Key</label>
+      <input id="keyInput" type="text" placeholder="LZ-XXXX-XXXX-XXXX" spellcheck="false" />
+      <button id="activateBtn">Activate License</button>
+    </div>
+  </div>
+
+  <div id="activeView" class="hidden">
+    <div class="card">
+      <div class="row">
+        <span style="color:#949bb0;">Key: <strong id="licKey" style="color:#fff;">-</strong></span>
+        <span id="licMeta" style="font-size:10px;color:#fcd34d;">default</span>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div id="licCredits" class="stat-val ok">0</div>
+          <div class="stat-lbl">Remaining</div>
+        </div>
+        <div class="stat-box">
+          <div id="licUsed" class="stat-val used">0</div>
+          <div class="stat-lbl">Used</div>
+        </div>
+        <div class="stat-box">
+          <div id="licDaily" class="stat-val">0/0</div>
+          <div class="stat-lbl">Daily</div>
+        </div>
+      </div>
+      <div class="bar-bg"><div id="creditBar" class="bar-fill"></div></div>
+      <div style="margin-top:6px;font-size:10px;color:#64748b;text-align:center;">
+        Device: <span id="deviceId">-</span>
+      </div>
+    </div>
+
+    <button id="switchBtn">⚡ Switch Account (Auto Magic Link)</button>
+    <button id="logoutBtn" class="secondary">Logout License</button>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <strong style="font-size:12px;">My AI Prompt Engine (BYOK)</strong>
+      <span id="aiModeBadge" style="font-size:10px;color:#949bb0;">Local Rules</span>
+    </div>
+    <div class="stat-grid" style="grid-template-columns:1fr 1fr;margin-top:8px;">
+      <div class="stat-box">
+        <div id="aiTokensUsed" class="stat-val">0</div>
+        <div class="stat-lbl">AI Tokens Used</div>
+      </div>
+      <div class="stat-box">
+        <div id="aiOptCount" class="stat-val">0</div>
+        <div class="stat-lbl">Prompts Optimized</div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:6px;">
+      <div style="flex:1">
+        <label for="aiProviderSelect">Provider</label>
+        <select id="aiProviderSelect">
+          <option value="gemini">Google Gemini</option>
+          <option value="openai">OpenAI</option>
+          <option value="openrouter">OpenRouter</option>
+          <option value="groq">Groq</option>
+          <option value="local">Local Rules Only</option>
+        </select>
+      </div>
+      <div style="flex:1">
+        <label for="geminiModelInput">Model</label>
+        <input id="geminiModelInput" type="text" placeholder="gemini-2.5-flash" />
+      </div>
+    </div>
+    <label for="geminiKeyInput">Your API Key (Stored Locally Only)</label>
+    <input id="geminiKeyInput" type="password" placeholder="AIza... / sk-..." />
+    <label for="customRuleInput">Custom System Rule (Optional)</label>
+    <textarea id="customRuleInput" placeholder="e.g. Always use Tailwind CSS and TypeScript strict types"></textarea>
+    <div class="row" style="margin-top:8px;">
+      <button id="saveAiBtn" style="margin-top:0;flex:1;">Save AI Settings</button>
+      <button id="resetStatsBtn" class="secondary small" style="padding:9px 10px;">Reset</button>
+    </div>
+  </div>
+
+  <details class="card">
+    <summary style="cursor:pointer;font-weight:600;font-size:11px;color:#949bb0;">Server Connection</summary>
+    <label for="serverUrlInput">Server URL</label>
+    <input id="serverUrlInput" type="text" placeholder="http://127.0.0.1:3000" />
+    <label for="apiKeyInput">Client API Key</label>
+    <input id="apiKeyInput" type="text" placeholder="local-client-key" />
+    <button id="saveServerBtn" class="secondary">Save Connection</button>
+  </details>
+
+  <div id="statusMsg" class="status"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

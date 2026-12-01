@@ -1,0 +1,41 @@
+name: Release Chrome Extensions
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.2.0)"
+        required: true
+        default: "v1.2.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Package Extension ZIPs
+        run: |
+          mkdir -p dist
+          (cd extensions/user_extension && zip -r ../../dist/yalla-user-extension.zip .)
+          (cd extensions/admin_extension && zip -r ../../dist/yalla-admin-extension.zip .)
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ github.ref_name }}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          fi
+          gh release create "$TAG" dist/yalla-user-extension.zip dist/yalla-admin-extension.zip \
+            --title "Yalla Extensions $TAG" \
+            --notes "Download and extract the ZIP, then Load unpacked in chrome://extensions." \
+            --latest || \
+          gh release upload "$TAG" dist/yalla-user-extension.zip dist/yalla-admin-extension.zip --clobber

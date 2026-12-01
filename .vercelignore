@@ -1,0 +1,4 @@
+extensions/
+.github/
+README.md
+supabase_schema.sql

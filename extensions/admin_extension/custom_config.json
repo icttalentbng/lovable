@@ -1,0 +1,10 @@
+{
+  "serverUrl": "https://lovable-gamma.vercel.app",
+  "apiKey": "local-admin-key",
+  "floatingButtonText": "Admin",
+  "floatingButtonColor": "#141724",
+  "accentGradientStart": "#f59e0b",
+  "accentGradientEnd": "#10b981",
+  "defaultPreset": "feature",
+  "autoWrapDefault": true
+}

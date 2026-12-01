@@ -1,0 +1,10 @@
+{
+  "serverUrl": "https://lovable-gamma.vercel.app",
+  "apiKey": "local-client-key",
+  "floatingButtonText": "⚡ AI Tools",
+  "floatingButtonColor": "#141724",
+  "accentGradientStart": "#7c3aed",
+  "accentGradientEnd": "#06b6d4",
+  "defaultPreset": "feature",
+  "autoWrapDefault": true
+}
