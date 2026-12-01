@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yalla Cloud — Vercel + Supabase Dashboard</title>
+  <style>
+    :root { --bg:#0b0d14; --card:#141724; --border:#252a3d; --text:#e6e8f0; --muted:#949bb0; --accent:linear-gradient(90deg,#7c3aed,#06b6d4); }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); padding:20px; }
+    .container { max-width:1120px; margin:0 auto; }
+    header { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid var(--border); }
+    h1 { margin:0; font-size:20px; }
+    .sub { font-size:12px; color:var(--muted); }
+    .tabs { display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; }
+    .tab-btn { padding:8px 14px; border-radius:8px; border:1px solid var(--border); background:var(--card); color:var(--muted); cursor:pointer; font-weight:600; font-size:13px; }
+    .tab-btn.active { background:var(--accent); color:#fff; border-color:transparent; }
+    .panel { display:none; }
+    .panel.active { display:block; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:16px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:16px; }
+    .card h2 { margin:0 0 12px; font-size:15px; }
+    label { display:block; font-size:12px; color:var(--muted); margin:8px 0 4px; }
+    input, textarea, select { width:100%; padding:8px 10px; border-radius:6px; border:1px solid #2e344b; background:#0f121c; color:#fff; font-size:13px; font-family:inherit; }
+    textarea { min-height:90px; resize:vertical; font-family:ui-monospace,monospace; font-size:12px; }
+    button.primary { margin-top:10px; padding:9px 14px; border:0; border-radius:6px; background:var(--accent); color:#fff; font-weight:600; cursor:pointer; font-size:13px; }
+    button.btn-sm { padding:4px 8px; border-radius:5px; border:1px solid var(--border); background:#1f2437; color:#e6e8f0; cursor:pointer; font-size:11px; }
+    button.btn-danger { background:#7f1d1d; border-color:#991b1b; color:#fecaca; }
+    table { width:100%; border-collapse:collapse; font-size:12px; }
+    th, td { text-align:left; padding:8px; border-bottom:1px solid var(--border); }
+    th { color:var(--muted); font-weight:600; }
+    .badge { padding:2px 6px; border-radius:4px; font-size:11px; font-weight:600; }
+    .badge-ok { background:#064e3b; color:#6ee7b7; }
+    .badge-warn { background:#451a03; color:#fcd34d; }
+    .badge-off { background:#450a0a; color:#fca5a5; }
+    .toast { position:fixed; bottom:20px; right:20px; background:#1e293b; border:1px solid #38bdf8; color:#fff; padding:10px 16px; border-radius:8px; font-size:13px; display:none; z-index:9999; }
+    .row { display:flex; gap:8px; align-items:center; }
+    .login-wrap { max-width:380px; margin:80px auto; background:var(--card); border:1px solid var(--border); border-radius:12px; padding:24px; }
+    .hidden { display:none !important; }
+  </style>
+</head>
+<body>
+  <div id="loginView" class="login-wrap hidden">
+    <h2 style="margin:0 0 4px;">Cloud Admin Login</h2>
+    <div class="sub" style="margin-bottom:14px;">Vercel + Supabase Backend</div>
+    <label for="loginPass">Password</label>
+    <input id="loginPass" type="password" placeholder="Enter admin password" />
+    <button class="primary" style="width:100%;" onclick="doLogin()">Sign In</button>
+    <div id="loginErr" class="sub" style="color:#f87171;margin-top:8px;"></div>
+  </div>
+
+  <div id="appView" class="container hidden">
+    <header>
+      <div>
+        <h1>Yalla Cloud — Dashboard</h1>
+        <div class="sub">Powered by Vercel Serverless + Supabase PostgreSQL</div>
+      </div>
+      <div class="row">
+        <div class="badge badge-ok">Cloud Online</div>
+        <button class="btn-sm" onclick="doLogout()">Logout</button>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="licenses">1. License Keys</button>
+      <button class="tab-btn" data-tab="accounts">2. Account Pool & Health</button>
+      <button class="tab-btn" data-tab="extension">3. Export Config & Icons</button>
+      <button class="tab-btn" data-tab="prompt">4. Security & Prompt Test</button>
+    </div>
+
+    <div id="tab-licenses" class="panel active">
+      <div class="grid">
+        <div class="card">
+          <h2>สร้าง License Key ใหม่</h2>
+          <label>License Key (เว้นว่างเพื่อสุ่ม)</label>
+          <input id="newLicKey" placeholder="LZ-XXXX-XXXX-XXXX" />
+          <div class="row">
+            <div style="flex:1"><label>Credits</label><input id="newLicCredits" type="number" value="100" /></div>
+            <div style="flex:1"><label>Daily Limit</label><input id="newLicLimit" type="number" value="50" /></div>
+          </div>
+          <div class="row">
+            <div style="flex:1"><label>Pool Group</label><input id="newLicGroup" value="default" /></div>
+            <div style="flex:1"><label>วันหมดอายุ</label><input id="newLicExp" type="date" /></div>
+          </div>
+          <button class="primary" onclick="createLicense()">+ สร้าง Key</button>
+        </div>
+        <div class="card" style="grid-column:span 2;">
+          <h2>รายการ License Keys</h2>
+          <table>
+            <thead><tr><th>Key</th><th>Pool / Exp</th><th>Credits</th><th>Daily</th><th>HWID</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="licTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2>ประวัติการเพิ่ม / ลด Credits</h2>
+        <table>
+          <thead><tr><th>License Key</th><th>เปลี่ยนแปลง</th><th>คงเหลือ</th><th>เหตุผล</th><th>เวลา (UTC)</th></tr></thead>
+          <tbody id="creditLogBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="tab-accounts" class="panel">
+      <div class="grid">
+        <div class="card">
+          <h2>เพิ่มบัญชี Lovable เข้า Pool</h2>
+          <div class="row">
+            <div style="flex:1"><label>Label</label><input id="accLabel" placeholder="acc1" /></div>
+            <div style="flex:1"><label>Pool Group</label><input id="accGroup" value="default" /></div>
+          </div>
+          <label>Email</label><input id="accEmail" placeholder="you@example.com" />
+          <label>Cookies JSON</label><textarea id="accCookies" placeholder='[{"domain":".lovable.dev",...}]'></textarea>
+          <label>Token</label><input id="accToken" placeholder="eyJ..." />
+          <button class="primary" onclick="addAccount()">+ เพิ่มบัญชีเข้า Pool</button>
+        </div>
+        <div class="card" style="grid-column:span 2;">
+          <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+            <h2 style="margin:0;">รายการบัญชีใน Pool</h2>
+            <button class="btn-sm" onclick="runHealthCheck()">🔍 Check Pool Health</button>
+          </div>
+          <table>
+            <thead><tr><th>ID</th><th>Label / Email</th><th>Pool</th><th>Cookies</th><th>Health</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="accTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-extension" class="panel">
+      <div class="grid">
+        <div class="card">
+          <h2>Export custom_config.json สำหรับ Extension</h2>
+          <label>Target</label>
+          <select id="extTargetSelect" onchange="fillDefaultKeys()">
+            <option value="user">User Extension (CLIENT_KEY)</option>
+            <option value="admin">Admin Extension (ADMIN_KEY)</option>
+          </select>
+          <label>Server URL (URL ของ Vercel นี้)</label>
+          <input id="extServerUrl" />
+          <label>API Key</label>
+          <input id="extApiKey" />
+          <label>ข้อความปุ่มลอย</label>
+          <input id="extFloatText" value="⚡ AI Tools" />
+          <div class="row">
+            <div style="flex:1"><label>สีปุ่มลอย</label><input id="extFloatColor" type="color" value="#141724" style="height:36px;padding:2px;" /></div>
+            <div style="flex:1"><label>สีหลัก 1</label><input id="extGradStart" type="color" value="#7c3aed" style="height:36px;padding:2px;" /></div>
+            <div style="flex:1"><label>สีหลัก 2</label><input id="extGradEnd" type="color" value="#06b6d4" style="height:36px;padding:2px;" /></div>
+          </div>
+          <button class="primary" onclick="downloadCustomConfig()">⬇ Download custom_config.json</button>
+          <div class="sub" style="margin-top:6px;">นำไฟล์ที่โหลดไปวางทับในโฟลเดอร์ Extension แล้วกด Reload</div>
+        </div>
+        <div class="card">
+          <h2>สร้าง & Download Extension Icons</h2>
+          <input id="iconFileInput" type="file" accept="image/*" />
+          <div class="row" style="margin-top:10px;">
+            <input id="iconBadgeText" value="YA" maxlength="3" style="flex:1;" />
+            <input id="iconBg1" type="color" value="#7c3aed" style="width:52px;height:36px;padding:2px;" />
+            <input id="iconBg2" type="color" value="#06b6d4" style="width:52px;height:36px;padding:2px;" />
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <canvas id="iconCanvas" width="128" height="128" style="border-radius:12px;border:1px solid var(--border);"></canvas>
+            <div style="flex:1;">
+              <button class="primary" style="width:100%;margin-top:0;" onclick="generateBadgeIcon()">สร้างตัวอย่าง</button>
+              <button class="primary" style="width:100%;background:#16a34a;" onclick="downloadAllIcons()">⬇ Download Icons (16-128px)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-prompt" class="panel">
+      <div class="grid">
+        <div class="card">
+          <h2>ความปลอดภัย & Gemini Server Key</h2>
+          <label>เปลี่ยนรหัสผ่าน Dashboard</label>
+          <input id="newDashPass" type="password" placeholder="เว้นว่างหากไม่เปลี่ยน" />
+          <label>Gemini API Key (ฝั่ง Server)</label>
+          <input id="geminiKeyInput" type="password" placeholder="AIza..." />
+          <div id="geminiState" class="sub" style="margin-top:6px;">กำลังตรวจสอบ...</div>
+          <button class="primary" onclick="saveAdminSettings()">บันทึกการตั้งค่า</button>
+        </div>
+        <div class="card">
+          <h2>ทดสอบ Optimize Prompt</h2>
+          <select id="testPreset">
+            <option value="feature">One-Shot Feature</option>
+            <option value="bugfix">Bug Fix</option>
+            <option value="ui">UI Polish</option>
+            <option value="refactor">Clean Refactor</option>
+          </select>
+          <label>Prompt ต้นฉบับ</label><textarea id="testRawPrompt"></textarea>
+          <button class="primary" onclick="testOptimize()">Optimize Prompt</button>
+          <label>ผลลัพธ์</label><textarea id="testOptOutput" readonly></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let CLIENT_KEY = "local-client-key";
+    let ADMIN_KEY = "local-admin-key";
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg; t.style.display = "block";
+      setTimeout(() => (t.style.display = "none"), 2800);
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    async function checkAuth() {
+      const r = await fetch("/api/admin/session");
+      const d = await r.json();
+      if (d.authenticated) {
+        document.getElementById("loginView").classList.add("hidden");
+        document.getElementById("appView").classList.remove("hidden");
+        loadOverview();
+      } else {
+        document.getElementById("loginView").classList.remove("hidden");
+        document.getElementById("appView").classList.add("hidden");
+      }
+    }
+
+    async function doLogin() {
+      const password = document.getElementById("loginPass").value;
+      const r = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }) });
+      const d = await r.json();
+      if (d.ok) checkAuth(); else document.getElementById("loginErr").textContent = d.message || "Invalid password";
+    }
+
+    async function doLogout() { await fetch("/api/admin/logout", { method: "POST" }); checkAuth(); }
+
+    function fillDefaultKeys() {
+      const target = document.getElementById("extTargetSelect").value;
+      document.getElementById("extServerUrl").value = window.location.origin;
+      document.getElementById("extApiKey").value = target === "admin" ? ADMIN_KEY : CLIENT_KEY;
+    }
+
+    async function loadOverview() {
+      const res = await fetch("/api/admin/overview");
+      if (res.status === 401) return checkAuth();
+      const data = await res.json();
+      if (!data.ok) return;
+      CLIENT_KEY = data.clientApiKey || CLIENT_KEY;
+      ADMIN_KEY = data.adminApiKey || ADMIN_KEY;
+      fillDefaultKeys();
+
+      const lBody = document.getElementById("licTableBody");
+      lBody.innerHTML = "";
+      data.licenses.forEach((l) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><code>${l.license_key}</code></td>
+          <td><span class="badge badge-warn">${l.pool_group}</span><br><span class="sub">${l.expires_at ? l.expires_at.slice(0, 10) : "Never"}</span></td>
+          <td><strong>${l.credits}</strong></td>
+          <td>${l.daily_switches_count}/${l.daily_switch_limit}</td>
+          <td><code>${l.hwid || "-"}</code></td>
+          <td><span class="badge ${l.active ? "badge-ok" : "badge-off"}">${l.active ? "Active" : "Off"}</span></td>
+          <td class="row">
+            <input id="adj-${l.license_key}" type="number" value="10" style="width:58px;padding:4px 6px;font-size:11px;" />
+            <button class="btn-sm" onclick="adjustCredits('${l.license_key}', 1)">+เพิ่ม</button>
+            <button class="btn-sm" onclick="adjustCredits('${l.license_key}', -1)">-ลด</button>
+            <button class="btn-sm" onclick="resetHwid('${l.license_key}')">Reset</button>
+            <button class="btn-sm btn-danger" onclick="delLic('${l.license_key}')">Del</button>
+          </td>`;
+        lBody.appendChild(tr);
+      });
+
+      const cBody = document.getElementById("creditLogBody");
+      cBody.innerHTML = "";
+      (data.creditLogs || []).forEach((log) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td><code>${log.license_key}</code></td><td><span class="badge ${log.delta >= 0 ? "badge-ok" : "badge-off"}">${log.delta > 0 ? "+" + log.delta : log.delta}</span></td><td>${log.balance_after}</td><td>${log.reason}</td><td class="sub">${(log.created_at || "").slice(0, 19).replace("T", " ")}</td>`;
+        cBody.appendChild(tr);
+      });
+
+      const aBody = document.getElementById("accTableBody");
+      aBody.innerHTML = "";
+      data.accounts.forEach((a) => {
+        const tr = document.createElement("tr");
+        const hCls = a.healthStatus === "healthy" ? "badge-ok" : a.healthStatus === "unknown" ? "badge-warn" : "badge-off";
+        tr.innerHTML = `<td>#${a.id}</td><td><strong>${a.label}</strong><br><span class="sub">${a.email || "-"}</span></td><td><span class="badge badge-warn">${a.poolGroup}</span></td><td>${a.cookieCount}</td><td><span class="badge ${hCls}">${a.healthStatus}</span></td><td><span class="badge ${a.active ? "badge-ok" : "badge-off"}">${a.active ? "Active" : "Off"}</span></td><td class="row"><button class="btn-sm" onclick="toggleAcc(${a.id}, ${!a.active})">${a.active ? "Pause" : "Enable"}</button><button class="btn-sm btn-danger" onclick="delAcc(${a.id})">Del</button></td>`;
+        aBody.appendChild(tr);
+      });
+
+      document.getElementById("geminiState").textContent = data.geminiConfigured ? "สถานะ: เปิดใช้งาน Gemini API แล้ว" : "สถานะ: ใช้ Rule-based Optimizer";
+    }
+
+    async function createLicense() {
+      const r = await fetch("/api/admin/licenses", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          licenseKey: document.getElementById("newLicKey").value.trim(),
+          credits: Number(document.getElementById("newLicCredits").value || 100),
+          dailySwitchLimit: Number(document.getElementById("newLicLimit").value || 50),
+          poolGroup: document.getElementById("newLicGroup").value.trim() || "default",
+          expiresAt: document.getElementById("newLicExp").value ? document.getElementById("newLicExp").value + "T23:59:59Z" : "",
+        }),
+      });
+      const d = await r.json();
+      if (d.ok) { showToast("สร้าง Key " + d.licenseKey + " แล้ว"); loadOverview(); } else showToast(d.message || "Error");
+    }
+
+    async function adjustCredits(key, sign) {
+      const val = Math.abs(Number(document.getElementById("adj-" + key)?.value || 0));
+      if (!val) return;
+      await fetch("/api/admin/licenses/update", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ licenseKey: key, delta: sign * val }) });
+      showToast("อัปเดต Credits แล้ว"); loadOverview();
+    }
+
+    async function resetHwid(key) { await fetch("/api/admin/licenses/update", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ licenseKey: key, resetHwid: true }) }); loadOverview(); }
+    async function delLic(key) { await fetch("/api/admin/licenses/" + encodeURIComponent(key), { method: "DELETE" }); loadOverview(); }
+
+    async function addAccount() {
+      let cookies = [];
+      try { cookies = JSON.parse(document.getElementById("accCookies").value); } catch (e) { return showToast("Cookies JSON ไม่ถูกต้อง"); }
+      const r = await fetch("/api/accounts", {
+        method: "POST", headers: { "Content-Type": "application/json", "x-api-key": ADMIN_KEY },
+        body: JSON.stringify({
+          label: document.getElementById("accLabel").value.trim(),
+          poolGroup: document.getElementById("accGroup").value.trim() || "default",
+          email: document.getElementById("accEmail").value.trim(),
+          token: document.getElementById("accToken").value.trim(),
+          cookies,
+        }),
+      });
+      const d = await r.json();
+      if (d.ok) { showToast("เพิ่มบัญชีแล้ว"); loadOverview(); } else showToast(d.message || "Error");
+    }
+
+    async function runHealthCheck() { await fetch("/api/admin/accounts/health-check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ autoDisable: true }) }); showToast("ตรวจสอบ Pool แล้ว"); loadOverview(); }
+    async function toggleAcc(id, active) { await fetch("/api/admin/accounts/toggle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, active }) }); loadOverview(); }
+    async function delAcc(id) { await fetch("/api/accounts/" + id, { method: "DELETE", headers: { "x-api-key": ADMIN_KEY } }); loadOverview(); }
+
+    function downloadCustomConfig() {
+      const cfg = {
+        serverUrl: document.getElementById("extServerUrl").value.trim(),
+        apiKey: document.getElementById("extApiKey").value.trim(),
+        floatingButtonText: document.getElementById("extFloatText").value.trim(),
+        floatingButtonColor: document.getElementById("extFloatColor").value,
+        accentGradientStart: document.getElementById("extGradStart").value,
+        accentGradientEnd: document.getElementById("extGradEnd").value,
+        defaultPreset: "feature",
+        autoWrapDefault: true,
+      };
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(cfg, null, 2)], { type: "application/json" }));
+      a.download = "custom_config.json";
+      a.click();
+    }
+
+    function generateBadgeIcon() {
+      const canvas = document.getElementById("iconCanvas");
+      const ctx = canvas.getContext("2d");
+      const text = (document.getElementById("iconBadgeText").value || "YA").toUpperCase();
+      const grad = ctx.createLinearGradient(0, 0, 128, 128);
+      grad.addColorStop(0, document.getElementById("iconBg1").value);
+      grad.addColorStop(1, document.getElementById("iconBg2").value);
+      ctx.clearRect(0, 0, 128, 128);
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.roundRect(4, 4, 120, 120, 26); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.font = "bold 52px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(text, 64, 68);
+    }
+
+    document.getElementById("iconFileInput").addEventListener("change", (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      const img = new Image();
+      img.onload = () => {
+        const ctx = document.getElementById("iconCanvas").getContext("2d");
+        ctx.clearRect(0, 0, 128, 128); ctx.drawImage(img, 0, 0, 128, 128); URL.revokeObjectURL(img.src);
+      };
+      img.src = URL.createObjectURL(file);
+    });
+
+    function downloadAllIcons() {
+      const src = document.getElementById("iconCanvas");
+      [16, 32, 48, 128].forEach((sz) => {
+        const c = document.createElement("canvas"); c.width = sz; c.height = sz;
+        c.getContext("2d").drawImage(src, 0, 0, sz, sz);
+        const a = document.createElement("a"); a.href = c.toDataURL("image/png"); a.download = `icon${sz}.png`; a.click();
+      });
+    }
+
+    async function saveAdminSettings() {
+      const payload = { geminiApiKey: document.getElementById("geminiKeyInput").value.trim() };
+      const pw = document.getElementById("newDashPass").value.trim();
+      if (pw) payload.dashboardPassword = pw;
+      await fetch("/api/admin/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      showToast("บันทึกการตั้งค่าแล้ว"); loadOverview();
+    }
+
+    async function testOptimize() {
+      const r = await fetch("/api/v1/prompt/optimize", { method: "POST", headers: { "Content-Type": "application/json", "x-api-key": CLIENT_KEY }, body: JSON.stringify({ prompt: document.getElementById("testRawPrompt").value, preset: document.getElementById("testPreset").value }) });
+      const d = await r.json();
+      if (d.ok) document.getElementById("testOptOutput").value = d.optimizedPrompt;
+    }
+
+    generateBadgeIcon();
+    checkAuth();
+  </script>
+</body>
+</html>
